@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lkeen553a.github.io/reroute/sitemap.xml

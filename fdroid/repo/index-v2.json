@@ -1,0 +1,297 @@
+{
+  "repo": {
+    "name": {
+      "en-US": "Reroute Official F-Droid Repo"
+    },
+    "description": {
+      "en-US": "Official F-Droid repository for Reroute — free, open-source (MIT), no-root, zero-telemetry hardware button remapper, Gemini & Circle to Search bridge, push unlocker, and live icon badges for OriginOS & ColorOS."
+    },
+    "icon": {
+      "en-US": {
+        "name": "/icons/icon.png",
+        "sha256": "ad7ea710942c81c1235c9438aa66493cb659f8dba3ffdcb8cf1c60a87c350ad9",
+        "size": 34074
+      }
+    },
+    "address": "https://lkeen553A.github.io/reroute/fdroid/repo",
+    "timestamp": 1798471750766,
+    "categories": {
+      "System": {
+        "name": {
+          "en-US": "System"
+        }
+      },
+      "Automation": {
+        "name": {
+          "en-US": "Automation"
+        }
+      }
+    }
+  },
+  "packages": {
+    "dev.reroute.app": {
+      "metadata": {
+        "added": 1798471750766,
+        "categories": [
+          "System",
+          "Automation"
+        ],
+        "changelog": "https://github.com/lkeen553A/reroute/releases",
+        "issueTracker": "https://github.com/lkeen553A/reroute/issues",
+        "lastUpdated": 1798471750766,
+        "license": "MIT",
+        "sourceCode": "https://github.com/lkeen553A/reroute",
+        "webSite": "https://lkeen553A.github.io/reroute/",
+        "donate": [
+          "https://www.donationalerts.com/r/reroute_app"
+        ],
+        "bitcoin": "bc1qeqyw29ljvvkc7cucydxglwdcn27v6rhks3pznh",
+        "name": {
+          "en-US": "Reroute"
+        },
+        "summary": {
+          "en-US": "No-root button remapper, assistant bridge and push fixer for OriginOS/ColorOS"
+        },
+        "description": {
+          "en-US": "Utility for remapping hardware buttons and fixing common annoyances on Chinese ROMs (OriginOS on Vivo/iQOO, ColorOS on OPPO/OnePlus/Realme) as well as regular Android 11+ devices, without root.\n\n* Remap long-press power, double-press power, volume combos, edge swipes and double back tap to Gemini, ChatGPT, Perplexity, Circle to Search or any installed app\n* Trigger Circle to Search / screen search via gestures or Quick Settings tiles\n* Shizuku / ADB helpers to relax background app killing and restore delayed push notifications\n* Home-screen notification icon badges via NotificationListenerService\n* Local APK / XAPK / APKS / APKM installer with apksig verification and optional Shizuku install mode\n* Quick Settings tiles, Private DNS shortcut, safe debloat checklist and JSON settings backup\n\nMIT licensed, no ads, no analytics or telemetry."
+        },
+        "icon": {
+          "en-US": {
+            "name": "/dev.reroute.app/en-US/icon.png",
+            "sha256": "ad7ea710942c81c1235c9438aa66493cb659f8dba3ffdcb8cf1c60a87c350ad9",
+            "size": 34074
+          }
+        },
+        "featureGraphic": {
+          "en-US": {
+            "name": "/dev.reroute.app/en-US/featureGraphic.png",
+            "sha256": "c647cb31e5efe9aed66f883347a6d53d1b1a73512a00d804dda3e4af32b14aae",
+            "size": 97236
+          }
+        },
+        "screenshots": {
+          "phone": {
+            "en-US": [
+              {
+                "name": "/dev.reroute.app/en-US/phoneScreenshots/1.png",
+                "sha256": "1c011f368643d87ed8a30eaa5de532100f5a56c7c11fd3a75674af042af2a82b",
+                "size": 1890605
+              },
+              {
+                "name": "/dev.reroute.app/en-US/phoneScreenshots/2.png",
+                "sha256": "fdf81f6ff76dcb062216a7a6f7899908661666b7da4b6067605bae6f9118d508",
+                "size": 1374595
+              },
+              {
+                "name": "/dev.reroute.app/en-US/phoneScreenshots/3.png",
+                "sha256": "5304de872613240bbb94d56cd502b603bb2c1cda16a1abb9ee543ec0c93cd300",
+                "size": 1135914
+              },
+              {
+                "name": "/dev.reroute.app/en-US/phoneScreenshots/4.png",
+                "sha256": "40455f92d9ab8e503b2613dd82e8778695fdb5c967786400a67a0d8e535d37f7",
+                "size": 650122
+              }
+            ]
+          }
+        },
+        "preferredSigner": "b44f8a84208524f4b972e7b389bbfea0f1d66b5ee0a1c5fd2c51ee84c6f2247f"
+      },
+      "versions": {
+        "fd3b91fa79405c5133d0e7c0764af685b8abe55ca78bf7c666825054d99417af": {
+          "added": 1798471750766,
+          "file": {
+            "name": "/Reroute_v1.0.6_release.apk",
+            "sha256": "fd3b91fa79405c5133d0e7c0764af685b8abe55ca78bf7c666825054d99417af",
+            "size": 14083195
+          },
+          "manifest": {
+            "versionName": "1.0.6",
+            "versionCode": 106,
+            "usesSdk": {
+              "minSdkVersion": 30,
+              "targetSdkVersion": 34
+            },
+            "signer": {
+              "sha256": [
+                "b44f8a84208524f4b972e7b389bbfea0f1d66b5ee0a1c5fd2c51ee84c6f2247f"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_MICROPHONE"
+              },
+              {
+                "name": "android.permission.RECORD_AUDIO"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_LOCATION_EXTRA_COMMANDS"
+              },
+              {
+                "name": "android.permission.REQUEST_INSTALL_PACKAGES"
+              },
+              {
+                "name": "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"
+              },
+              {
+                "name": "android.permission.REQUEST_DELETE_PACKAGES"
+              },
+              {
+                "name": "android.permission.SYSTEM_ALERT_WINDOW"
+              },
+              {
+                "name": "android.permission.WRITE_SECURE_SETTINGS"
+              },
+              {
+                "name": "android.permission.WRITE_SETTINGS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.VIBRATE"
+              },
+              {
+                "name": "moe.shizuku.manager.permission.API_V23"
+              },
+              {
+                "name": "com.vivo.notification.permission.BADGE_ICON"
+              }
+            ],
+            "nativecode": [
+              "arm64-v8a"
+            ]
+          },
+          "whatsNew": {
+            "en-US": "Thank you to everyone downloading and using Reroute — almost 200 downloads already! I am genuinely glad it is helping make Chinese-ROM OriginOS and ColorOS phones feel right at home.\n\n- If Reroute saves you time, a quick Star on GitHub (https://github.com/lkeen553A/reroute) takes two seconds and really helps more people and open-source directories find the project.\n- Added this thank-you & GitHub Star note to the in-app Notes, What's New sheet, and OTA update dialog. Everything remains 100% free, zero telemetry, and MIT open source."
+          }
+        },
+        "dd0e323cf3cbe9af315dd96effc247473f78f74e497a32bfbb469e34729180f3": {
+          "added": 1798471750766,
+          "file": {
+            "name": "/Reroute_Lite_v1.0.6_release.apk",
+            "sha256": "dd0e323cf3cbe9af315dd96effc247473f78f74e497a32bfbb469e34729180f3",
+            "size": 715398
+          },
+          "manifest": {
+            "versionName": "1.0.6-lite",
+            "versionCode": 106,
+            "usesSdk": {
+              "minSdkVersion": 30,
+              "targetSdkVersion": 34
+            },
+            "signer": {
+              "sha256": [
+                "b44f8a84208524f4b972e7b389bbfea0f1d66b5ee0a1c5fd2c51ee84c6f2247f"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_MICROPHONE"
+              },
+              {
+                "name": "android.permission.RECORD_AUDIO"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_FINE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_COARSE_LOCATION"
+              },
+              {
+                "name": "android.permission.ACCESS_LOCATION_EXTRA_COMMANDS"
+              },
+              {
+                "name": "android.permission.REQUEST_INSTALL_PACKAGES"
+              },
+              {
+                "name": "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"
+              },
+              {
+                "name": "android.permission.REQUEST_DELETE_PACKAGES"
+              },
+              {
+                "name": "android.permission.SYSTEM_ALERT_WINDOW"
+              },
+              {
+                "name": "android.permission.WRITE_SECURE_SETTINGS"
+              },
+              {
+                "name": "android.permission.WRITE_SETTINGS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.VIBRATE"
+              },
+              {
+                "name": "moe.shizuku.manager.permission.API_V23"
+              },
+              {
+                "name": "com.vivo.notification.permission.BADGE_ICON"
+              }
+            ]
+          },
+          "whatsNew": {
+            "en-US": "Thank you to everyone downloading and using Reroute — almost 200 downloads already! I am genuinely glad it is helping make Chinese-ROM OriginOS and ColorOS phones feel right at home.\n\n- If Reroute saves you time, a quick Star on GitHub (https://github.com/lkeen553A/reroute) takes two seconds and really helps more people and open-source directories find the project.\n- Added this thank-you & GitHub Star note to the in-app Notes, What's New sheet, and OTA update dialog. Everything remains 100% free, zero telemetry, and MIT open source."
+          }
+        }
+      }
+    }
+  }
+}
