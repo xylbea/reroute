@@ -289,6 +289,15 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
     public static final int ACTION_VOLUME_UP = 21;
     public static final int ACTION_VOLUME_DOWN = 22;
     private volatile int lastHoldAction = -1;
+    private static volatile long lastNativeHandoverMs = 0L;
+
+    public static void noteNativeHandover() {
+        lastNativeHandoverMs = SystemClock.elapsedRealtime();
+    }
+
+    public static long getLastNativeHandoverMs() {
+        return lastNativeHandoverMs;
+    }
     public static final String PREF_POWER_APP = "pref_double_power_app";
     static final String PREF_HOLD_APP = "pref_hold_power_app";
 
@@ -1461,6 +1470,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
             }
         }
         GeminiPowerService active = instance;
+        if (PowerUnlockActivity.isHoldOrWakeSource(source)) noteNativeHandover();
         if (active != null && "power_hold".equals(source)) active.lastHoldAction = action;
         if (!"edge".equals(source)) LocalUsagePrefs.recordTriggerAsync(context);
         recordTriggerHistory(
@@ -2827,6 +2837,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
         VoiceAssistInvoker.warmUp();
         if (ShizukuHelper.isShizukuInstalled(this)) {
             ShizukuHelper.requestBinderAsync(this);
+            ShizukuHelper.ensureCopilotWatcherAsync(this);
         }
         applyMasterSwitchStateInternal(masterOn);
         if (pocket != null) pocket.resumeIfExpanded();
@@ -3064,6 +3075,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
     @Override public AudioManager getAudioManager() { return audioManager; }
     @Override public BottomPillOverlayController getBottomPillController() { return bottomPillController; }
     @Override public void launchGeminiVoice() {
+        noteNativeHandover();
         lastHoldAction = ACTION_GEMINI;
         boostAccessibilityProfileTemporarily(20_000L);
         if ((RomProfile.isOriginOs(this) || ServiceGuard.observing()) && getPowerHoldAction() == ACTION_GEMINI) {
@@ -3150,6 +3162,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
 
     @Override
     public boolean sendGlobalAction(int action) {
+        if (action == GLOBAL_ACTION_BACK) noteNativeHandover();
         try { return performGlobalAction(action); } catch (Throwable ignored) { return false; }
     }
 
