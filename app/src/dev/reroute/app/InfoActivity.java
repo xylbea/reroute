@@ -277,6 +277,7 @@ public class InfoActivity extends Activity {
             Shizuku.addBinderDeadListener(binderDeadListener);
             Shizuku.addRequestPermissionResultListener(requestPermissionResultListener);
             ShizukuHelper.requestBinderAsync(this);
+        ShizukuHelper.ensureCopilotWatcherAsync(this);
         } catch (Throwable ignored) {
         }
 
@@ -4823,6 +4824,7 @@ public class InfoActivity extends Activity {
             return;
         }
         ShizukuHelper.requestBinderAsync(this);
+        ShizukuHelper.ensureCopilotWatcherAsync(this);
         TriggerActivity.ensureSystemSettingsIfPermitted(this);
         KeepAliveShieldService.syncState(this);
         GeminiPowerService.reloadTriggerConfigs();
@@ -4841,6 +4843,7 @@ public class InfoActivity extends Activity {
         GeminiPowerService.statusListener = serviceStateCallback;
         GeminiPowerService.setBackTapPulseListener(backTapPulseListener);
         ShizukuHelper.requestBinderAsync(this);
+        ShizukuHelper.ensureCopilotWatcherAsync(this);
         TriggerActivity.ensureSystemSettingsIfPermitted(this);
         GeminiPowerService.reloadTriggerConfigs();
         updateStatusIndicators();
