@@ -263,6 +263,52 @@ public class VoiceAssistInvoker {
         }
     }
 
+    static boolean isActiveAssistantPackage(Context context, String pkg) {
+        if (context == null || pkg == null || pkg.isEmpty()) return false;
+        try {
+            String vis = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(), "voice_interaction_service");
+            if (vis == null || vis.trim().isEmpty()) return false;
+            ComponentName active = ComponentName.unflattenFromString(vis.trim());
+            return active != null && pkg.equals(active.getPackageName())
+                    && VoiceInteractionService.isActiveService(context, active);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    static boolean isActiveAssistantSelected(Context context, boolean hold) {
+        if (context == null || !hold) return false;
+        ComponentName selected = PowerAppPicker.selected(context, true);
+        return selected != null && isActiveAssistantPackage(context, selected.getPackageName());
+    }
+
+    static boolean invokeActiveAssistantVoice(Context context, String expectedPackage, boolean locked) {
+        try {
+            if (context == null || expectedPackage == null || expectedPackage.isEmpty()) return false;
+            String vis = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(), "voice_interaction_service");
+            if (vis == null || vis.trim().isEmpty()) return false;
+            ComponentName target = ComponentName.unflattenFromString(vis.trim());
+            if (target == null || !expectedPackage.equals(target.getPackageName())
+                    || !VoiceInteractionService.isActiveService(context, target)) return false;
+            Bundle args = new Bundle();
+            args.putLong("invocation_time_ms", SystemClock.elapsedRealtime());
+            args.putInt("invocation_type", locked ? INVOCATION_TYPE_ASSIST_BUTTON
+                    : INVOCATION_TYPE_POWER_BUTTON_LONG_PRESS);
+            if (locked) args.putInt("invocation_phone_state", 4);
+            if (callShowSessionFromSession(args, SHOW_SOURCE_ASSIST_GESTURE)) {
+                return true;
+            }
+            if (lastError != null && lastError.startsWith("SecurityException")) {
+                return false;
+            }
+            return callShowSessionFromSession(args, SHOW_WITH_ASSIST | SHOW_SOURCE_ASSIST_GESTURE);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
     public static boolean invokeCircleToSearch(Context context) {
         return invokeCircleToSearch(context, false);
     }

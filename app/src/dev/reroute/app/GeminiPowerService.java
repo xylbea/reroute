@@ -1444,8 +1444,11 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
         if (action == ACTION_GEMINI_LIVE && !GeminiLive.selected(context, source)) return;
         if (action == ACTION_OPEN_APP || action == ACTION_GOOGLE_VOICE || action == ACTION_GEMINI_LIVE
                 || action == ACTION_GEMINI_MIC || action == ACTION_GOOGLE_PANEL) {
-            if (!PowerUnlockActivity.allowed(action, source)
-                    || PowerUnlockActivity.deferIfLocked(context, action, source)) return;
+            boolean activeVisHold = action == ACTION_OPEN_APP
+                    && "power_hold".equals(source)
+                    && VoiceAssistInvoker.isActiveAssistantSelected(context, true);
+            if (!activeVisHold && (!PowerUnlockActivity.allowed(action, source)
+                    || PowerUnlockActivity.deferIfLocked(context, action, source))) return;
             if ("power_hold".equals(source) || action == ACTION_GEMINI_LIVE) {
                 GeminiPowerService svc = instance;
                 if (svc == null || !svc.isMasterEnabled()
@@ -1491,6 +1494,18 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
                         svc.voiceSession.appMic.startPanel(panel);
                     }
                     break;
+                }
+                if (action == ACTION_OPEN_APP && !mic && "power_hold".equals(source)) {
+                    android.content.ComponentName visTarget = PowerAppPicker.selected(context, true);
+                    if (visTarget != null && VoiceAssistInvoker.isActiveAssistantPackage(context, visTarget.getPackageName())) {
+                        boolean locked = active != null && active.isKeyguardLockedNow();
+                        performHaptic(context);
+                        if (active != null) active.boostAccessibilityProfileTemporarily(6_000L);
+                        if (VoiceAssistInvoker.invokeActiveAssistantVoice(context, visTarget.getPackageName(), locked)) {
+                            break;
+                        }
+                        if (PowerUnlockActivity.deferIfLocked(context, action, source)) break;
+                    }
                 }
                 android.content.ComponentName target = PowerAppPicker.launch(context, "power_hold".equals(source), mic);
                 if (mic && svc != null && instance == svc) {

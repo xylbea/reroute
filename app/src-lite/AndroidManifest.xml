@@ -36,6 +36,7 @@
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="com.google.android.apps.bard" />
         <package android:name="com.openai.chatgpt" />
+        <package android:name="com.facebook.aura" />
         <package android:name="ai.perplexity.app.android" />
         <package android:name="com.parallelc.micts" />
         <package android:name="moe.shizuku.privileged.api" />
