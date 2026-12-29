@@ -22,6 +22,8 @@ public interface IShizukuShellBridge extends IInterface {
     String installApk(ParcelFileDescriptor file) throws RemoteException;
     String installSet(ParcelFileDescriptor[] files) throws RemoteException;
     String setDefaultInstaller(String packageName, String activityClass, boolean enable) throws RemoteException;
+    String setCopilotWatcher(boolean enabled, IBinder callback) throws RemoteException;
+    boolean sendBackKey() throws RemoteException;
 
     void destroy() throws RemoteException;
 
@@ -30,6 +32,8 @@ public interface IShizukuShellBridge extends IInterface {
         static final int TRANSACTION_installApk = FIRST_CALL_TRANSACTION + 1;
         static final int TRANSACTION_installSet = FIRST_CALL_TRANSACTION + 2;
         static final int TRANSACTION_setDefaultInstaller = FIRST_CALL_TRANSACTION + 3;
+        static final int TRANSACTION_setCopilotWatcher = FIRST_CALL_TRANSACTION + 4;
+        static final int TRANSACTION_sendBackKey = FIRST_CALL_TRANSACTION + 5;
         static final int TRANSACTION_destroy = ShizukuApiConstants.USER_SERVICE_TRANSACTION_destroy;
 
         public Stub() {
@@ -64,6 +68,22 @@ public interface IShizukuShellBridge extends IInterface {
                 if (reply != null) {
                     reply.writeNoException();
                 }
+                return true;
+            }
+            if (code == TRANSACTION_sendBackKey) {
+                data.enforceInterface(DESCRIPTOR);
+                boolean ok = sendBackKey();
+                reply.writeNoException();
+                reply.writeInt(ok ? 1 : 0);
+                return true;
+            }
+            if (code == TRANSACTION_setCopilotWatcher) {
+                data.enforceInterface(DESCRIPTOR);
+                boolean en = data.readInt() != 0;
+                IBinder cb = data.readStrongBinder();
+                String result = setCopilotWatcher(en, cb);
+                reply.writeNoException();
+                reply.writeString(result);
                 return true;
             }
             if (code == TRANSACTION_setDefaultInstaller) {
@@ -194,6 +214,38 @@ public interface IShizukuShellBridge extends IInterface {
                 } finally {
                     request.recycle();
                     reply.recycle();
+                }
+            }
+
+            @Override
+            public String setCopilotWatcher(boolean enabled, IBinder callback) throws RemoteException {
+                Parcel request = Parcel.obtain(), reply = Parcel.obtain();
+                try {
+                    request.writeInterfaceToken(DESCRIPTOR);
+                    request.writeInt(enabled ? 1 : 0);
+                    request.writeStrongBinder(callback);
+                    if (!remote.transact(TRANSACTION_setCopilotWatcher, request, reply, 0))
+                        throw new RemoteException("Shizuku service restart required");
+                    reply.readException();
+                    return reply.readString();
+                } finally {
+                    reply.recycle();
+                    request.recycle();
+                }
+            }
+
+            @Override
+            public boolean sendBackKey() throws RemoteException {
+                Parcel request = Parcel.obtain(), reply = Parcel.obtain();
+                try {
+                    request.writeInterfaceToken(DESCRIPTOR);
+                    if (!remote.transact(TRANSACTION_sendBackKey, request, reply, 0))
+                        throw new RemoteException("Shizuku service restart required");
+                    reply.readException();
+                    return reply.readInt() != 0;
+                } finally {
+                    reply.recycle();
+                    request.recycle();
                 }
             }
 
