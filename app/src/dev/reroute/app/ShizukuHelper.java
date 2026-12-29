@@ -90,8 +90,134 @@ public class ShizukuHelper {
         @Override
         public void onServiceDisconnected(ComponentName name) {
             boundBridge = null;
+            copilotWatcherAttached = false;
         }
     };
+
+    private static final java.util.concurrent.ExecutorService WATCHER_EXEC =
+            Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.atomic.AtomicBoolean LISTENERS_INIT =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static volatile boolean copilotWatcherAttached = false;
+    private static volatile Context watcherAppContext = null;
+    private static volatile long lastShizukuHandoverMs = 0L;
+
+    private static final android.os.Binder COPILOT_CALLBACK = new android.os.Binder() {
+        @Override
+        protected boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply, int flags)
+                throws android.os.RemoteException {
+            if (code == FIRST_CALL_TRANSACTION) {
+                data.enforceInterface("dev.reroute.app.ICopilotCallback");
+                final String line = data.readString();
+                WATCHER_EXEC.execute(() -> handleCopilotWindowFocused(line));
+                return true;
+            }
+            return super.onTransact(code, data, reply, flags);
+        }
+    };
+
+    private static void handleCopilotWindowFocused(String line) {
+        final Context appCtx = watcherAppContext;
+        if (appCtx == null) return;
+        try {
+            if (!GeminiPowerService.isMasterEnabled(appCtx)) {
+                Log.i(TAG, "copilot_watcher skip_master_off");
+                return;
+            }
+            if (GeminiPowerService.isCopilotInterceptTemporarilyPaused()) {
+                Log.i(TAG, "copilot_watcher skip_paused");
+                return;
+            }
+            long hitAt = android.os.SystemClock.elapsedRealtime();
+            Thread.sleep(160L);
+            long sinceA11y = android.os.SystemClock.elapsedRealtime() - GeminiPowerService.getLastNativeHandoverMs();
+            if (sinceA11y >= 0L && sinceA11y < 1200L) {
+                Log.i(TAG, "copilot_watcher skip_a11y_handled age=" + sinceA11y);
+                return;
+            }
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastShizukuHandoverMs < 1500L) {
+                return;
+            }
+            lastShizukuHandoverMs = now;
+            GeminiPowerService.noteNativeHandover();
+            IShizukuShellBridge bridge = acquireUserServiceBridge(appCtx);
+            boolean backOk = false;
+            if (bridge != null) {
+                try {
+                    backOk = bridge.sendBackKey();
+                } catch (android.os.RemoteException dead) {
+                    boundBridge = null;
+                    copilotWatcherAttached = false;
+                }
+            }
+            android.app.KeyguardManager km =
+                    (android.app.KeyguardManager) appCtx.getSystemService(Context.KEYGUARD_SERVICE);
+            boolean locked = km != null && km.isKeyguardLocked();
+            long settleMs = 350L;
+            try {
+                dev.reroute.app.drivers.profile.EffectiveDriverConfig cfg =
+                        OemDriverRegistry.getActiveConfig(appCtx);
+                AssistantTiming t = AssistantTiming.read(appCtx, cfg);
+                if (t.manual) {
+                    settleMs = Math.max(250L, Math.min(500L, t.settle(350L, locked, false)));
+                }
+            } catch (Throwable ignored) {}
+            Thread.sleep(settleMs);
+            boolean ok;
+            if (VoiceAssistInvoker.hasActiveCustomAssistant(appCtx)) {
+                ok = VoiceAssistInvoker.invokeActiveDefaultAssistantVoice(appCtx, locked);
+                if (!ok && !locked) {
+                    ok = PowerAppPicker.launch(appCtx, true, false) != null;
+                }
+            } else {
+                VoiceAssistInvoker.warmForVoice(appCtx);
+                ok = VoiceAssistInvoker.invokeGeminiOverlay(appCtx, locked);
+            }
+            long totalMs = android.os.SystemClock.elapsedRealtime() - hitAt;
+            Log.i(TAG, "copilot_watcher handover backOk=" + backOk + " locked=" + locked
+                    + " settleMs=" + settleMs + " ok=" + ok + " totalMs=" + totalMs
+                    + " err=" + VoiceAssistInvoker.getLastError() + " line=" + line);
+        } catch (Throwable t) {
+            Log.w(TAG, "copilot_watcher error", t);
+        }
+    }
+
+    public static void ensureCopilotWatcherAsync(Context context) {
+        if (context == null) return;
+        final Context appCtx = context.getApplicationContext();
+        watcherAppContext = appCtx;
+        if (LISTENERS_INIT.compareAndSet(false, true)) {
+            try {
+                Shizuku.addBinderReceivedListenerSticky(() -> ensureCopilotWatcherAsync(appCtx));
+                Shizuku.addBinderDeadListener(() -> copilotWatcherAttached = false);
+                Shizuku.addRequestPermissionResultListener((requestCode, grantResult) -> {
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        ensureCopilotWatcherAsync(appCtx);
+                    }
+                });
+            } catch (Throwable ignored) {}
+        }
+        if (!isShizukuInstalled(appCtx)) return;
+        WATCHER_EXEC.execute(() -> {
+            try {
+                if (!isBinderAlive()) {
+                    tryRequestBinderSync(appCtx);
+                    return;
+                }
+                if (!hasPermission()) return;
+                IShizukuShellBridge bridge = acquireUserServiceBridge(appCtx);
+                if (bridge == null) return;
+                if (copilotWatcherAttached && bridge.asBinder().pingBinder()) return;
+                String res = bridge.setCopilotWatcher(true, COPILOT_CALLBACK);
+                copilotWatcherAttached = "started".equals(res) || "already_running".equals(res);
+                Log.i(TAG, "copilot_watcher status=" + res);
+            } catch (Throwable t) {
+                copilotWatcherAttached = false;
+                Log.w(TAG, "ensureCopilotWatcherAsync failed", t);
+            }
+        });
+    }
 
     public static boolean isShizukuInstalled(Context context) {
         if (context == null) {
@@ -290,7 +416,7 @@ public class ShizukuHelper {
                         .daemon(false)
                         .processNameSuffix("shizuku_shell")
                         .debuggable(false)
-                        .version(vCode);
+                        .version(vCode + 100);
                 activeArgs = args;
                 mainHandler().post(new Runnable() {
                     @Override
