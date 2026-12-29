@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - exp/release-sdk35
     paths:
       - 'app/**'
       - 'build.gradle'
@@ -15,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  build-lite-debug:
+  build-lite-release:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -28,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Ensure Android SDK 34
+      - name: Ensure Android SDK 35
         run: |
           set -euo pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -36,19 +37,26 @@ jobs:
             SDKMANAGER="$(command -v sdkmanager)"
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build Lite Debug APK
+      - name: Generate signing keystore and build Lite Release APK
         run: |
           set -euo pipefail
+          keytool -genkeypair -v -keystore test-release.jks -alias reroute -keyalg RSA -keysize 2048 -validity 10000 -storepass reroute123 -keypass reroute123 -dname "CN=Reroute Local,O=Local,C=CN"
+          cat > signing.properties <<'EOF'
+          storeFile=test-release.jks
+          storePassword=reroute123
+          keyAlias=reroute
+          keyPassword=reroute123
+          EOF
           chmod +x gradlew
-          ./gradlew :app:assembleLiteDebug --no-daemon --stacktrace
-          ls -lh app/build/outputs/apk/lite/debug/
-          sha256sum app/build/outputs/apk/lite/debug/*.apk
+          ./gradlew :app:assembleLiteRelease --no-daemon --stacktrace
+          ls -lh app/build/outputs/apk/lite/release/
+          sha256sum app/build/outputs/apk/lite/release/*.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Reroute-Lite-Muse-Debug-APK
-          path: app/build/outputs/apk/lite/debug/*.apk
+          name: Reroute-Lite-Release-SDK35-APK
+          path: app/build/outputs/apk/lite/release/*.apk
           if-no-files-found: error
