@@ -1348,6 +1348,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
     // Widget and quick settings shortcuts remain independent of Live.
     static int wakeWordAction(int hold, int wake) {
         if (wake != 0) return wake;
+        if (hold == ACTION_OPEN_APP) return ACTION_OPEN_APP;
         return hold == ACTION_GEMINI_LIVE ? ACTION_GEMINI_LIVE : voiceShortcutAction(hold);
     }
 
@@ -1444,12 +1445,13 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
         if (action == ACTION_GEMINI_LIVE && !GeminiLive.selected(context, source)) return;
         if (action == ACTION_OPEN_APP || action == ACTION_GOOGLE_VOICE || action == ACTION_GEMINI_LIVE
                 || action == ACTION_GEMINI_MIC || action == ACTION_GOOGLE_PANEL) {
+            boolean isFollowSource = PowerUnlockActivity.isHoldOrWakeSource(source);
             boolean activeVisHold = action == ACTION_OPEN_APP
-                    && "power_hold".equals(source)
+                    && isFollowSource
                     && VoiceAssistInvoker.hasActiveCustomAssistant(context);
             if (!activeVisHold && (!PowerUnlockActivity.allowed(action, source)
                     || PowerUnlockActivity.deferIfLocked(context, action, source))) return;
-            if ("power_hold".equals(source) || action == ACTION_GEMINI_LIVE) {
+            if (isFollowSource || action == ACTION_GEMINI_LIVE) {
                 GeminiPowerService svc = instance;
                 if (svc == null || !svc.isMasterEnabled()
                         || ("power_hold".equals(source) && svc.getPowerHoldAction() != action)
@@ -1495,7 +1497,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
                     }
                     break;
                 }
-                if (action == ACTION_OPEN_APP && !mic && "power_hold".equals(source)
+                if (action == ACTION_OPEN_APP && !mic && PowerUnlockActivity.isHoldOrWakeSource(source)
                         && VoiceAssistInvoker.hasActiveCustomAssistant(context)) {
                     boolean locked = active != null && active.isKeyguardLockedNow();
                     performHaptic(context);
@@ -1505,7 +1507,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
                     }
                     if (PowerUnlockActivity.deferIfLocked(context, action, source)) break;
                 }
-                android.content.ComponentName target = PowerAppPicker.launch(context, "power_hold".equals(source), mic);
+                android.content.ComponentName target = PowerAppPicker.launch(context, PowerUnlockActivity.isHoldOrWakeSource(source), mic);
                 if (mic && svc != null && instance == svc) {
                     svc.boostAccessibilityProfileTemporarily(6_000L);
                     svc.voiceSession.appMic.start(target);
