@@ -476,7 +476,129 @@ public class ShizukuUserService extends IShizukuShellBridge.Stub {
         }
     }
 
+    private final Object watcherLock = new Object();
+    private volatile boolean watcherEnabled = false;
+    private volatile IBinder watcherCallback = null;
+    private volatile Process watcherProc = null;
+    private Thread watcherThread = null;
+
+    @Override
+    public boolean sendBackKey() {
+        Process p = null;
+        try {
+            p = new ProcessBuilder("/system/bin/input", "keyevent", "4").start();
+            if (!p.waitFor(2500, TimeUnit.MILLISECONDS)) {
+                p.destroyForcibly();
+                return false;
+            }
+            return p.exitValue() == 0;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (p != null) {
+                try { p.destroy(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private void stopWatcherLocked() {
+        watcherEnabled = false;
+        watcherCallback = null;
+        Process p = watcherProc;
+        watcherProc = null;
+        if (p != null) {
+            try { p.destroyForcibly(); } catch (Throwable ignored) {}
+        }
+        Thread t = watcherThread;
+        watcherThread = null;
+        if (t != null) {
+            t.interrupt();
+        }
+    }
+
+    @Override
+    public String setCopilotWatcher(boolean enabled, IBinder callback) {
+        synchronized (watcherLock) {
+            if (!enabled || callback == null) {
+                stopWatcherLocked();
+                return "stopped";
+            }
+            if (watcherEnabled && watcherCallback == callback && watcherThread != null && watcherThread.isAlive()) {
+                return "already_running";
+            }
+            stopWatcherLocked();
+            watcherEnabled = true;
+            watcherCallback = callback;
+            Thread t = new Thread(() -> {
+                long lastHitMs = 0L;
+                while (watcherEnabled) {
+                    IBinder cb = watcherCallback;
+                    if (cb == null || !cb.pingBinder()) {
+                        break;
+                    }
+                    Process p = null;
+                    try {
+                        long startMs = android.os.SystemClock.elapsedRealtime();
+                        p = new ProcessBuilder("/system/bin/logcat", "-b", "events", "-v", "brief", "-T", "1")
+                                .redirectErrorStream(true).start();
+                        watcherProc = p;
+                        try (BufferedReader r = new BufferedReader(
+                                new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                            String line;
+                            while (watcherEnabled && (line = r.readLine()) != null) {
+                                if (!line.contains("CopilotPanelWindow")) continue;
+                                if (!line.contains("Focus entering")) continue;
+                                long now = android.os.SystemClock.elapsedRealtime();
+                                if (now - startMs < 400L) continue;
+                                if (now - lastHitMs < 1200L) continue;
+                                IBinder cur = watcherCallback;
+                                if (cur == null || !cur.pingBinder()) {
+                                    watcherEnabled = false;
+                                    break;
+                                }
+                                lastHitMs = now;
+                                android.os.Parcel d = android.os.Parcel.obtain();
+                                try {
+                                    d.writeInterfaceToken("dev.reroute.app.ICopilotCallback");
+                                    d.writeString(line);
+                                    cur.transact(IBinder.FIRST_CALL_TRANSACTION, d, null, IBinder.FLAG_ONEWAY);
+                                } catch (android.os.RemoteException dead) {
+                                    watcherEnabled = false;
+                                    break;
+                                } finally {
+                                    d.recycle();
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (p != null) {
+                            try { p.destroyForcibly(); } catch (Throwable ignored) {}
+                        }
+                        if (watcherProc == p) watcherProc = null;
+                    }
+                    if (!watcherEnabled) break;
+                    try { Thread.sleep(1000L); } catch (InterruptedException ie) { break; }
+                }
+                synchronized (watcherLock) {
+                    if (watcherThread == Thread.currentThread()) {
+                        watcherEnabled = false;
+                        watcherCallback = null;
+                        watcherThread = null;
+                    }
+                }
+            }, "Reroute-CopilotWatcher");
+            t.setDaemon(true);
+            watcherThread = t;
+            t.start();
+            return "started";
+        }
+    }
+
     @Override public void destroy() {
+        synchronized (watcherLock) {
+            stopWatcherLocked();
+        }
         System.exit(0);
     }
 }
