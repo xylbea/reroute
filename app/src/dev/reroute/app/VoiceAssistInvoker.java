@@ -263,47 +263,58 @@ public class VoiceAssistInvoker {
         }
     }
 
-    static boolean isActiveAssistantPackage(Context context, String pkg) {
-        if (context == null || pkg == null || pkg.isEmpty()) return false;
+    private static ComponentName resolveActiveCustomAssistant(Context context) {
+        if (context == null) return null;
         try {
             String vis = android.provider.Settings.Secure.getString(
                     context.getContentResolver(), "voice_interaction_service");
-            if (vis == null || vis.trim().isEmpty()) return false;
+            if (vis == null || vis.trim().isEmpty()) return null;
             ComponentName active = ComponentName.unflattenFromString(vis.trim());
-            return active != null && pkg.equals(active.getPackageName())
-                    && VoiceInteractionService.isActiveService(context, active);
+            if (active == null) return null;
+            String pkg = active.getPackageName();
+            if (pkg == null || pkg.isEmpty()
+                    || pkg.equals(context.getPackageName())
+                    || pkg.startsWith("com.vivo.")) {
+                return null;
+            }
+            return VoiceInteractionService.isActiveService(context, active) ? active : null;
         } catch (RuntimeException ignored) {
-            return false;
+            return null;
         }
     }
 
-    static boolean isActiveAssistantSelected(Context context, boolean hold) {
-        if (context == null || !hold) return false;
-        ComponentName selected = PowerAppPicker.selected(context, true);
-        return selected != null && isActiveAssistantPackage(context, selected.getPackageName());
+    static boolean hasActiveCustomAssistant(Context context) {
+        return resolveActiveCustomAssistant(context) != null;
     }
 
-    static boolean invokeActiveAssistantVoice(Context context, String expectedPackage, boolean locked) {
+    static boolean invokeActiveDefaultAssistantVoice(Context context, boolean locked) {
         try {
-            if (context == null || expectedPackage == null || expectedPackage.isEmpty()) return false;
-            String vis = android.provider.Settings.Secure.getString(
-                    context.getContentResolver(), "voice_interaction_service");
-            if (vis == null || vis.trim().isEmpty()) return false;
-            ComponentName target = ComponentName.unflattenFromString(vis.trim());
-            if (target == null || !expectedPackage.equals(target.getPackageName())
-                    || !VoiceInteractionService.isActiveService(context, target)) return false;
+            ComponentName target = resolveActiveCustomAssistant(context);
+            if (target == null) return false;
+            String pkg = target.getPackageName();
+            boolean isGoogle = "com.google.android.googlequicksearchbox".equals(pkg)
+                    || "com.google.android.apps.bard".equals(pkg);
+            if (isGoogle) {
+                warmForVoice(context);
+            }
             Bundle args = new Bundle();
             args.putLong("invocation_time_ms", SystemClock.elapsedRealtime());
             args.putInt("invocation_type", locked ? INVOCATION_TYPE_ASSIST_BUTTON
                     : INVOCATION_TYPE_POWER_BUTTON_LONG_PRESS);
             if (locked) args.putInt("invocation_phone_state", 4);
-            if (callShowSessionFromSession(args, SHOW_SOURCE_ASSIST_GESTURE)) {
+            int primaryFlags = isGoogle
+                    ? (SHOW_WITH_ASSIST | SHOW_SOURCE_ASSIST_GESTURE)
+                    : SHOW_SOURCE_ASSIST_GESTURE;
+            int fallbackFlags = isGoogle
+                    ? DEFAULT_FLAGS
+                    : (SHOW_WITH_ASSIST | SHOW_SOURCE_ASSIST_GESTURE);
+            if (callShowSessionFromSession(args, primaryFlags)) {
                 return true;
             }
             if (lastError != null && lastError.startsWith("SecurityException")) {
                 return false;
             }
-            return callShowSessionFromSession(args, SHOW_WITH_ASSIST | SHOW_SOURCE_ASSIST_GESTURE);
+            return callShowSessionFromSession(args, fallbackFlags);
         } catch (RuntimeException ignored) {
             return false;
         }

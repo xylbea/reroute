@@ -1446,7 +1446,7 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
                 || action == ACTION_GEMINI_MIC || action == ACTION_GOOGLE_PANEL) {
             boolean activeVisHold = action == ACTION_OPEN_APP
                     && "power_hold".equals(source)
-                    && VoiceAssistInvoker.isActiveAssistantSelected(context, true);
+                    && VoiceAssistInvoker.hasActiveCustomAssistant(context);
             if (!activeVisHold && (!PowerUnlockActivity.allowed(action, source)
                     || PowerUnlockActivity.deferIfLocked(context, action, source))) return;
             if ("power_hold".equals(source) || action == ACTION_GEMINI_LIVE) {
@@ -1495,17 +1495,15 @@ public class GeminiPowerService extends AccessibilityService implements EngineHo
                     }
                     break;
                 }
-                if (action == ACTION_OPEN_APP && !mic && "power_hold".equals(source)) {
-                    android.content.ComponentName visTarget = PowerAppPicker.selected(context, true);
-                    if (visTarget != null && VoiceAssistInvoker.isActiveAssistantPackage(context, visTarget.getPackageName())) {
-                        boolean locked = active != null && active.isKeyguardLockedNow();
-                        performHaptic(context);
-                        if (active != null) active.boostAccessibilityProfileTemporarily(6_000L);
-                        if (VoiceAssistInvoker.invokeActiveAssistantVoice(context, visTarget.getPackageName(), locked)) {
-                            break;
-                        }
-                        if (PowerUnlockActivity.deferIfLocked(context, action, source)) break;
+                if (action == ACTION_OPEN_APP && !mic && "power_hold".equals(source)
+                        && VoiceAssistInvoker.hasActiveCustomAssistant(context)) {
+                    boolean locked = active != null && active.isKeyguardLockedNow();
+                    performHaptic(context);
+                    if (active != null) active.boostAccessibilityProfileTemporarily(6_000L);
+                    if (VoiceAssistInvoker.invokeActiveDefaultAssistantVoice(context, locked)) {
+                        break;
                     }
+                    if (PowerUnlockActivity.deferIfLocked(context, action, source)) break;
                 }
                 android.content.ComponentName target = PowerAppPicker.launch(context, "power_hold".equals(source), mic);
                 if (mic && svc != null && instance == svc) {
