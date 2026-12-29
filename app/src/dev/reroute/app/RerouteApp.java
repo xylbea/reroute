@@ -27,6 +27,7 @@ public final class RerouteApp extends Application {
         }
         L10n.init(this);
         ServiceGuard.resume(this);
+        ShizukuHelper.ensureCopilotWatcherAsync(this);
         LocalCrashLog.installCrashHandler(this);
         LocalUsagePrefs.retireLegacyData(this);
         initialized = true;
